@@ -1,0 +1,39 @@
+
+Gurobi 12.0.3 (win64) logging started Wed Nov 12 11:49:05 2025
+
+Set parameter LogFile to value "sfjs07.log"
+Set parameter TimeLimit to value 3600
+Set parameter MIPFocus to value 1
+Set parameter Threads to value 0
+Set parameter Presolve to value 2
+Gurobi Optimizer version 12.0.3 build v12.0.3rc0 (win64 - Windows 11+.0 (26200.2))
+
+CPU model: AMD Ryzen 7 5700U with Radeon Graphics, instruction set [SSE2|AVX|AVX2]
+Thread count: 8 physical cores, 16 logical processors, using up to 16 threads
+
+Non-default parameters:
+TimeLimit  3600
+MIPFocus  1
+Presolve  2
+
+Optimize a model with 72 rows, 52 columns and 318 nonzeros
+Model fingerprint: 0x52c4351f
+Variable types: 10 continuous, 42 integer (42 binary)
+Coefficient statistics:
+  Matrix range     [1e+00, 3e+03]
+  Objective range  [1e+00, 1e+00]
+  Bounds range     [1e+00, 1e+00]
+  RHS range        [1e+00, 9e+03]
+Found heuristic solution: objective 397.0000000
+Presolve removed 14 rows and 15 columns
+Presolve time: 0.00s
+Presolved: 58 rows, 37 columns, 245 nonzeros
+Variable types: 10 continuous, 27 integer (27 binary)
+
+Explored 0 nodes (0 simplex iterations) in 0.00 seconds (0.00 work units)
+Thread count was 16 (of 16 available processors)
+
+Solution count 1: 397 
+
+Optimal solution found (tolerance 1.00e-04)
+Best objective 3.970000000000e+02, best bound 3.970000000000e+02, gap 0.0000%

@@ -1,0 +1,59 @@
+
+Gurobi 12.0.3 (win64) logging started Wed Nov 12 11:49:05 2025
+
+Set parameter LogFile to value "sfjs06.log"
+Set parameter TimeLimit to value 3600
+Set parameter MIPFocus to value 1
+Set parameter Threads to value 0
+Set parameter Presolve to value 2
+Gurobi Optimizer version 12.0.3 build v12.0.3rc0 (win64 - Windows 11+.0 (26200.2))
+
+CPU model: AMD Ryzen 7 5700U with Radeon Graphics, instruction set [SSE2|AVX|AVX2]
+Thread count: 8 physical cores, 16 logical processors, using up to 16 threads
+
+Non-default parameters:
+TimeLimit  3600
+MIPFocus  1
+Presolve  2
+
+Optimize a model with 86 rows, 56 columns and 380 nonzeros
+Model fingerprint: 0x4da54634
+Variable types: 10 continuous, 46 integer (46 binary)
+Coefficient statistics:
+  Matrix range     [1e+00, 2e+03]
+  Objective range  [1e+00, 1e+00]
+  Bounds range     [1e+00, 1e+00]
+  RHS range        [1e+00, 7e+03]
+Found heuristic solution: objective 410.0000000
+Presolve removed 15 rows and 15 columns
+Presolve time: 0.00s
+Presolved: 71 rows, 41 columns, 294 nonzeros
+Variable types: 10 continuous, 31 integer (31 binary)
+Root relaxation presolve removed 71 rows and 41 columns
+Root relaxation presolve: All rows and columns removed
+
+Root relaxation: objective 3.100000e+02, 0 iterations, 0.00 seconds (0.00 work units)
+
+    Nodes    |    Current Node    |     Objective Bounds      |     Work
+ Expl Unexpl |  Obj  Depth IntInf | Incumbent    BestBd   Gap | It/Node Time
+
+H    0     0                     320.0000000  310.00000  3.13%     -    0s
+     0     0  310.00000    0    4  320.00000  310.00000  3.13%     -    0s
+     0     0  310.00000    0    6  320.00000  310.00000  3.13%     -    0s
+     0     0  310.00000    0    6  320.00000  310.00000  3.13%     -    0s
+     0     0  310.00000    0    2  320.00000  310.00000  3.13%     -    0s
+     0     0  310.00000    0    4  320.00000  310.00000  3.13%     -    0s
+     0     0  310.00000    0    4  320.00000  310.00000  3.13%     -    0s
+
+Cutting planes:
+  Cover: 6
+  MIR: 6
+  Zero half: 1
+
+Explored 1 nodes (47 simplex iterations) in 0.04 seconds (0.00 work units)
+Thread count was 16 (of 16 available processors)
+
+Solution count 2: 320 410 
+
+Optimal solution found (tolerance 1.00e-04)
+Best objective 3.200000000000e+02, best bound 3.200000000000e+02, gap 0.0000%

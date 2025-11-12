@@ -1,0 +1,59 @@
+
+Gurobi 12.0.3 (win64) logging started Wed Nov 12 11:49:05 2025
+
+Set parameter LogFile to value "sfjs03.log"
+Set parameter TimeLimit to value 3600
+Set parameter MIPFocus to value 1
+Set parameter Threads to value 0
+Set parameter Presolve to value 2
+Gurobi Optimizer version 12.0.3 build v12.0.3rc0 (win64 - Windows 11+.0 (26200.2))
+
+CPU model: AMD Ryzen 7 5700U with Radeon Graphics, instruction set [SSE2|AVX|AVX2]
+Thread count: 8 physical cores, 16 logical processors, using up to 16 threads
+
+Non-default parameters:
+TimeLimit  3600
+MIPFocus  1
+Presolve  2
+
+Optimize a model with 55 rows, 37 columns and 243 nonzeros
+Model fingerprint: 0x318d3d6d
+Variable types: 7 continuous, 30 integer (30 binary)
+Coefficient statistics:
+  Matrix range     [1e+00, 2e+03]
+  Objective range  [1e+00, 1e+00]
+  Bounds range     [1e+00, 1e+00]
+  RHS range        [1e+00, 5e+03]
+Found heuristic solution: objective 356.0000000
+Presolve removed 10 rows and 10 columns
+Presolve time: 0.00s
+Presolved: 45 rows, 27 columns, 186 nonzeros
+Variable types: 7 continuous, 20 integer (20 binary)
+Root relaxation presolve removed 45 rows and 27 columns
+Root relaxation presolve: All rows and columns removed
+
+Root relaxation: objective 1.680000e+02, 0 iterations, 0.00 seconds (0.00 work units)
+
+    Nodes    |    Current Node    |     Objective Bounds      |     Work
+ Expl Unexpl |  Obj  Depth IntInf | Incumbent    BestBd   Gap | It/Node Time
+
+H    0     0                     255.0000000  168.00000  34.1%     -    0s
+H    0     0                     236.0000000  168.00000  28.8%     -    0s
+H    0     0                     221.0000000  168.00000  24.0%     -    0s
+     0     0  173.00000    0    3  221.00000  173.00000  21.7%     -    0s
+     0     0  208.00000    0    2  221.00000  208.00000  5.88%     -    0s
+     0     0  208.00000    0    3  221.00000  208.00000  5.88%     -    0s
+     0     0  208.00000    0    2  221.00000  208.00000  5.88%     -    0s
+
+Cutting planes:
+  Cover: 5
+  Implied bound: 1
+  MIR: 1
+
+Explored 1 nodes (22 simplex iterations) in 0.04 seconds (0.00 work units)
+Thread count was 16 (of 16 available processors)
+
+Solution count 4: 221 236 255 356 
+
+Optimal solution found (tolerance 1.00e-04)
+Best objective 2.210000000000e+02, best bound 2.210000000000e+02, gap 0.0000%

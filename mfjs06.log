@@ -1,0 +1,92 @@
+
+Gurobi 12.0.3 (win64) logging started Wed Nov 12 11:49:08 2025
+
+Set parameter LogFile to value "mfjs06.log"
+Set parameter TimeLimit to value 3600
+Set parameter MIPFocus to value 1
+Set parameter Threads to value 0
+Set parameter Presolve to value 2
+Gurobi Optimizer version 12.0.3 build v12.0.3rc0 (win64 - Windows 11+.0 (26200.2))
+
+CPU model: AMD Ryzen 7 5700U with Radeon Graphics, instruction set [SSE2|AVX|AVX2]
+Thread count: 8 physical cores, 16 logical processors, using up to 16 threads
+
+Non-default parameters:
+TimeLimit  3600
+MIPFocus  1
+Presolve  2
+
+Optimize a model with 582 rows, 346 columns and 2833 nonzeros
+Model fingerprint: 0xf944832d
+Variable types: 25 continuous, 321 integer (321 binary)
+Coefficient statistics:
+  Matrix range     [1e+00, 1e+04]
+  Objective range  [1e+00, 1e+00]
+  Bounds range     [1e+00, 1e+00]
+  RHS range        [1e+00, 3e+04]
+Presolve removed 12 rows and 12 columns
+Presolve time: 0.00s
+Presolved: 570 rows, 334 columns, 2761 nonzeros
+Variable types: 25 continuous, 309 integer (309 binary)
+Root relaxation presolve removed 4 rows and 4 columns
+Root relaxation presolved: 566 rows, 330 columns, 2737 nonzeros
+
+
+Root relaxation: objective 6.140000e+02, 49 iterations, 0.00 seconds (0.00 work units)
+
+    Nodes    |    Current Node    |     Objective Bounds      |     Work
+ Expl Unexpl |  Obj  Depth IntInf | Incumbent    BestBd   Gap | It/Node Time
+
+     0     0  614.00000    0    3          -  614.00000      -     -    0s
+H    0     0                     852.0000000  614.00000  27.9%     -    0s
+H    0     0                     779.0000000  614.00000  21.2%     -    0s
+H    0     0                     770.0000000  614.00000  20.3%     -    0s
+H    0     0                     764.0000000  614.00000  19.6%     -    0s
+H    0     0                     758.0000000  614.00000  19.0%     -    0s
+H    0     0                     753.0000000  614.00000  18.5%     -    0s
+H    0     0                     734.0000000  614.00000  16.3%     -    0s
+H    0     0                     726.0000000  614.00000  15.4%     -    0s
+     0     0  614.00000    0   10  726.00000  614.00000  15.4%     -    0s
+H    0     0                     703.0000000  614.00000  12.7%     -    0s
+     0     0  614.00000    0    9  703.00000  614.00000  12.7%     -    0s
+H    0     0                     700.0000000  614.00000  12.3%     -    0s
+     0     0  614.00000    0    4  700.00000  614.00000  12.3%     -    0s
+     0     0  614.00000    0    8  700.00000  614.00000  12.3%     -    0s
+     0     0  614.00000    0    8  700.00000  614.00000  12.3%     -    0s
+     0     0  614.00000    0    8  700.00000  614.00000  12.3%     -    0s
+H    0     0                     697.0000000  614.00000  11.9%     -    0s
+     0     0  614.00000    0   10  697.00000  614.00000  11.9%     -    0s
+H    0     0                     691.0000000  614.00000  11.1%     -    0s
+     0     0  614.00000    0    7  691.00000  614.00000  11.1%     -    0s
+H    0     0                     690.0000000  614.00000  11.0%     -    0s
+H    0     0                     683.0000000  614.00000  10.1%     -    0s
+H    0     0                     672.0000000  614.00000  8.63%     -    0s
+     0     2  614.00000    0    7  672.00000  614.00000  8.63%     -    0s
+H    7    16                     671.9999999  614.00000  8.63%  12.6    0s
+H   37    44                     650.0000000  614.00000  5.54%   8.6    0s
+H  141    85                     649.9999999  614.00000  5.54%   5.0    0s
+H  391   173                     647.0000000  614.00000  5.10%   4.2    0s
+H  559   218                     645.0000000  614.00000  4.81%   3.9    0s
+H  715   239                     634.0000000  614.00000  3.15%   3.7    0s
+
+Cutting planes:
+  Learned: 30
+  Gomory: 5
+  Lift-and-project: 5
+  Cover: 21
+  Implied bound: 1
+  MIR: 32
+  StrongCG: 1
+  Flow cover: 70
+  GUB cover: 2
+  Inf proof: 1
+  Zero half: 1
+  RLT: 10
+
+Explored 8761 nodes (60963 simplex iterations) in 2.66 seconds (1.58 work units)
+Thread count was 16 (of 16 available processors)
+
+Solution count 10: 634 634 645 ... 690
+
+Optimal solution found (tolerance 1.00e-04)
+Best objective 6.340000000000e+02, best bound 6.340000000000e+02, gap 0.0000%

@@ -1,0 +1,58 @@
+
+Gurobi 12.0.3 (win64) logging started Wed Nov 12 11:49:05 2025
+
+Set parameter LogFile to value "sfjs09.log"
+Set parameter TimeLimit to value 3600
+Set parameter MIPFocus to value 1
+Set parameter Threads to value 0
+Set parameter Presolve to value 2
+Gurobi Optimizer version 12.0.3 build v12.0.3rc0 (win64 - Windows 11+.0 (26200.2))
+
+CPU model: AMD Ryzen 7 5700U with Radeon Graphics, instruction set [SSE2|AVX|AVX2]
+Thread count: 8 physical cores, 16 logical processors, using up to 16 threads
+
+Non-default parameters:
+TimeLimit  3600
+MIPFocus  1
+Presolve  2
+
+Optimize a model with 120 rows, 76 columns and 558 nonzeros
+Model fingerprint: 0x9d72d705
+Variable types: 10 continuous, 66 integer (66 binary)
+Coefficient statistics:
+  Matrix range     [1e+00, 2e+03]
+  Objective range  [1e+00, 1e+00]
+  Bounds range     [1e+00, 1e+00]
+  RHS range        [1e+00, 6e+03]
+Found heuristic solution: objective 307.0000000
+Presolve removed 17 rows and 17 columns
+Presolve time: 0.00s
+Presolved: 103 rows, 59 columns, 477 nonzeros
+Variable types: 10 continuous, 49 integer (49 binary)
+Root relaxation presolve removed 103 rows and 59 columns
+Root relaxation presolve: All rows and columns removed
+
+Root relaxation: objective 2.100000e+02, 0 iterations, 0.00 seconds (0.00 work units)
+
+    Nodes    |    Current Node    |     Objective Bounds      |     Work
+ Expl Unexpl |  Obj  Depth IntInf | Incumbent    BestBd   Gap | It/Node Time
+
+H    0     0                     265.0000000  210.00000  20.8%     -    0s
+H    0     0                     260.0000000  210.00000  19.2%     -    0s
+     0     0  210.00000    0    3  260.00000  210.00000  19.2%     -    0s
+H    0     0                     257.0000000  210.00000  18.3%     -    0s
+H    0     0                     227.0000000  210.00000  7.49%     -    0s
+H    0     0                     215.0000000  210.00000  2.33%     -    0s
+H    0     0                     210.0000000  210.00000  0.00%     -    0s
+
+Cutting planes:
+  Gomory: 1
+  MIR: 10
+
+Explored 1 nodes (18 simplex iterations) in 0.03 seconds (0.00 work units)
+Thread count was 16 (of 16 available processors)
+
+Solution count 7: 210 215 227 ... 307
+
+Optimal solution found (tolerance 1.00e-04)
+Best objective 2.100000000000e+02, best bound 2.100000000000e+02, gap 0.0000%

@@ -1,0 +1,206 @@
+[
+  {
+    "name" : "sfjs01",
+    "jobs" : 2,
+    "machines" : 2,
+    "optimum" : 66,
+    "path" : "fattahi/sfjs01.txt"
+  },
+  {
+    "name" : "sfjs02",
+    "jobs" : 2,
+    "machines" : 2,
+    "optimum" : 107,
+    "path" : "fattahi/sfjs02.txt"
+  },
+  {
+    "name" : "sfjs03",
+    "jobs" : 3,
+    "machines" : 2,
+    "optimum" : null,
+    "bounds" : {
+      "upper" : 221,
+      "lower" : 212
+    },
+    "path" : "fattahi/sfjs03.txt"
+  },
+  {
+    "name" : "sfjs04",
+    "jobs" : 3,
+    "machines" : 2,
+    "optimum" : null,
+    "bounds" : {
+      "upper" : 331,
+      "lower" : 355
+    },
+    "path" : "fattahi/sfjs04.txt"
+  },
+  {
+    "name" : "sfjs05",
+    "jobs" : 3,
+    "machines" : 2,
+    "optimum" : null,
+    "bounds" : {
+      "upper" : 119,
+      "lower" : 107
+    },
+    "path" : "fattahi/sfjs05.txt"
+  },
+  {
+    "name" : "sfjs06",
+    "jobs" : 3,
+    "machines" : 2,
+    "optimum" : null,
+    "bounds" : {
+      "upper" : 320,
+      "lower" : 310
+    },
+    "path" : "fattahi/sfjs06.txt"
+  },
+  {
+    "name" : "sfjs07",
+    "jobs" : 3,
+    "machines" : 5,
+    "optimum" : 397,
+    "path" : "fattahi/sfjs07.txt"
+  },
+  {
+    "name" : "sfjs08",
+    "jobs" : 3,
+    "machines" : 4,
+    "optimum" : null,
+    "bounds" : {
+      "upper" : 253,
+      "lower" : 210
+    },
+    "path" : "fattahi/sfjs08.txt"
+  },
+  {
+    "name" : "sfjs09",
+    "jobs" : 3,
+    "machines" : 3,
+    "optimum" : 210,
+    "path" : "fattahi/sfjs09.txt"
+  },
+  {
+    "name" : "sfjs10",
+    "jobs" : 4,
+    "machines" : 5,
+    "optimum" : null,
+    "bounds" : {
+      "upper" : 516,
+      "lower" : 427
+    },
+    "path" : "fattahi/sfjs10.txt"
+  },
+  {
+    "name" : "mfjs01",
+    "jobs" : 5,
+    "machines" : 6,
+    "optimum" : null,
+    "bounds" : {
+      "upper" : 468,
+      "lower" : 403
+    },
+    "path" : "fattahi/mfjs01.txt"
+  },
+  {
+    "name" : "mfjs02",
+    "jobs" : 5,
+    "machines" : 7,
+    "optimum" : null,
+    "bounds" : {
+      "upper" : 446,
+      "lower" : 396
+    },
+    "path" : "fattahi/mfjs02.txt"
+  },
+  {
+    "name" : "mfjs03",
+    "jobs" : 6,
+    "machines" : 7,
+    "optimum" : null,
+    "bounds" : {
+      "upper" : 466,
+      "lower" : 396
+    },
+    "path" : "fattahi/mfjs03.txt"
+  },
+  {
+    "name" : "mfjs04",
+    "jobs" : 7,
+    "machines" : 7,
+    "optimum" : null,
+    "bounds" : {
+      "upper" : 554,
+      "lower" : 496
+    },
+    "path" : "fattahi/mfjs04.txt"
+  },
+  {
+    "name" : "mfjs05",
+    "jobs" : 7,
+    "machines" : 7,
+    "optimum" : null,
+    "bounds" : {
+      "upper" : 514,
+      "lower" : 414
+    },
+    "path" : "fattahi/mfjs05.txt"
+  },
+  {
+    "name" : "mfjs06",
+    "jobs" : 8,
+    "machines" : 7,
+    "optimum" : null,
+    "bounds" : {
+      "upper" : 634,
+      "lower" : 614
+    },
+    "path" : "fattahi/mfjs06.txt"
+  },
+  {
+    "name" : "mfjs07",
+    "jobs" : 8,
+    "machines" : 7,
+    "optimum" : null,
+    "bounds" : {
+      "upper" : 879,
+      "lower" : 764
+    },
+    "path" : "fattahi/mfjs07.txt"
+  },
+  {
+    "name" : "mfjs08",
+    "jobs" : 9,
+    "machines" : 8,
+    "optimum" : null,
+    "bounds" : {
+      "upper" : 884,
+      "lower" : 764
+    },
+    "path" : "fattahi/mfjs08.txt"
+  },
+  {
+    "name" : "mfjs09",
+    "jobs" : 11,
+    "machines" : 8,
+    "optimum" : null,
+    "bounds" : {
+      "upper" : 1070,
+      "lower" : 807
+    },
+    "path" : "fattahi/mfjs09.txt"
+  },
+  {
+    "name" : "mfjs10",
+    "jobs" : 12,
+    "machines" : 8,
+    "optimum" : null,
+    "bounds" : {
+      "upper" : 1208,
+      "lower" : 944
+    },
+    "path" : "fattahi/mfjs10.txt"
+  }
+]

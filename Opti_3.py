@@ -1,351 +1,308 @@
 """
-solve_fattahi.py
+Solver for Fattahi et al. (2007) flexible job-shop MILP (reformulated)
+Produces a CSV table with: instance, n_jobs, n_machines, n_operations, n_vars, n_constr, time_s, obj, gap, solver_time
 
-Implementación del modelo MILP de Fattahi et al. (2007) para Flexible Job Shop
-Usa Gurobi (gurobipy). Parsea instancias en el formato del repo fjsp-instances:
+How to use:
+ - Put this file in the same folder that contains `instances.json` and the `fattahi/` folder with the instance .txt files.
+ - Requires Gurobi and gurobipy, and Python 3.8+.
+ - Run: python fjsp_fattahi_gurobi.py
 
-Formato esperado de cada archivo de instancia (según README):
-First line: <n_jobs> <n_machines>
-Then one line per job:
-  <n_ops>  for each op: <num_alts> (<machine> <processing_time>) * num_alts
+Notes:
+ - The original Fattahi model (uses xi and T_mi,k variables) is implemented in the paper.
+   This script implements an equivalent MILP reformulation using pairwise ordering variables z_{o,p,i}.
+   This keeps the model simpler to build programmatically and is a standard exact formulation.
+ - Time limit is set to 3600 seconds per instance (one hour) as requested.
+ - If the parser does not match your instance text format, adjust `parse_instance_file()` accordingly.
 
-Ejemplo (2 jobs, 3 machines):
-2 3
-2 2 0 5 1 6 1 1 2 3
-...
+Outputs:
+ - results.csv in the same directory with the requested columns.
+ - a .log file per instance from Gurobi (optional, controlled by `write_logs`).
 
-Uso:
-  python solve_fattahi.py --inst path/to/instance.txt --timelimit 3600
-  python solve_fattahi.py --folder path/to/instances_dir --timelimit 3600 --out results.csv
-
-Salida: CSV con columnas: instance, n_jobs, n_machines, n_ops_total, n_vars, n_constr, time_solve_s, objective, MIPGap, status, solcount
-
-IMPORTANTE: Este script no ejecuta Gurobi aquí. Ejecuta en tu máquina con gurobipy instalado y licencia válida.
 """
 
-import gurobipy as gp
-from gurobipy import GRB
-import argparse
+import json
 import os
-import time
+import sys
 import math
-import csv
+import time
+from collections import namedtuple
 
-# -------------------- Parser --------------------
+# Gurobi import
+try:
+    import gurobipy as gp
+    from gurobipy import GRB
+except Exception as e:
+    print("Error importing gurobipy. Make sure Gurobi is installed and gurobipy is in your PYTHONPATH.")
+    raise
 
-def parse_fjsp_instance(path):
-    """Parsea archivo en formato descrito en el README del repo fjsp-instances.
-    Devuelve dict con:
-      n_jobs, n_machines, jobs: list of jobs; each job is list of ops; each op is list of (machine,ptime)
+Instance = namedtuple('Instance', ['name','jobs','machines','optimum','path'])
+
+# PARAMETERS
+TIME_LIMIT = 3600  # seconds
+WRITE_LOGS = True
+OUTPUT_CSV = 'results.csv'
+LARGE_M = 10**6
+
+# Solver parameter defaults (you can change)
+GUROBI_PARAMS = {
+    'TimeLimit': TIME_LIMIT,
+    'MIPFocus': 1,
+    'Threads': 0,
+    'Presolve': 2,
+}
+
+
+# ------------------ Parsing utilities ------------------
+def load_instances_json(path='instances.json'):
+    with open(path,'r') as f:
+        data = json.load(f)
+    instances = [Instance(d['name'], d.get('jobs'), d.get('machines'), d.get('optimum'), d['path']) for d in data]
+    return instances
+
+
+def parse_instance_file(filepath):
     """
-    with open(path, 'r') as f:
-        tokens = []
-        for line in f:
-            ln = line.strip()
-            if not ln or ln.startswith('#'):
-                continue
-            parts = ln.split()
-            tokens.extend(parts)
-    if len(tokens) < 2:
-        raise ValueError('Archivo vacío o formato inválido: ' + path)
-    idx = 0
-    n_jobs = int(tokens[idx]); idx += 1
-    n_machines = int(tokens[idx]); idx += 1
-    jobs = []
-    for j in range(n_jobs):
-        if idx >= len(tokens):
-            raise ValueError('Formato inesperado: faltan operaciones para job ' + str(j))
-        n_ops = int(tokens[idx]); idx += 1
-        job_ops = []
-        for h in range(n_ops):
-            if idx >= len(tokens):
-                raise ValueError('Formato inesperado dentro job ops')
-            num_alts = int(tokens[idx]); idx += 1
-            alts = []
-            for a in range(num_alts):
-                if idx + 1 >= len(tokens):
-                    raise ValueError('Formato inesperado: falta par machine/ptime')
-                m = int(tokens[idx]);
-                p = float(tokens[idx+1]);
-                idx += 2
-                alts.append((m, p))
-            job_ops.append(alts)
-        jobs.append(job_ops)
-    return {'n_jobs': n_jobs, 'n_machines': n_machines, 'jobs': jobs}
-
-# -------------------- Model builder (Fattahi 2007) --------------------
-
-def build_and_solve(instance, timelimit=3600, logfile=None, verbose=False):
+    Tries to parse a flexible job shop instance file used in SchedulingLab fattahi set.
+    Two common formats are handled (be defensive):
+      1) First line: n_jobs n_machines
+         Then for each job j: an integer h_j (number of ops) followed by h_j groups where each group:
+             r (num machine alternatives) then r pairs (machineIndex processingTime)
+      2) Each job on one line containing for each op: r m1 p1 m2 p2 ...
+    Returns:
+       ops: list of operation ids (tuples (job,op_index))
+       capable: dict mapping op -> list of (machine_index (0-based), processing_time)
+       n_jobs, n_machines
     """
-    instance: dict returned by parse_fjsp_instance
-    timelimit: seconds
-    Return dict with results and stats
-    """
-    n_jobs = instance['n_jobs']
-    m = instance['n_machines']
-    jobs = instance['jobs']
+    with open(filepath,'r') as f:
+        lines = [ln.strip() for ln in f if ln.strip() and not ln.strip().startswith('#')]
 
-    # Total number of operations
-    ops_per_job = [len(j) for j in jobs]
-    total_ops = sum(ops_per_job)
+    # try format 1
+    tokens0 = lines[0].split()
+    try:
+        n_jobs = int(tokens0[0])
+        n_machines = int(tokens0[1]) if len(tokens0) > 1 else None
+    except Exception:
+        # fallback: infer from content
+        n_jobs = None
+        n_machines = None
 
-    # create a mapping from (j,h) to op_id (0..total_ops-1)
-    op_id = {}
-    id_to_jh = {}
-    oid = 0
+    capable = {}
+    ops = []
+    if n_jobs is not None and n_machines is not None:
+        # try to parse as format 1 or similar
+        idx = 1
+        for j in range(n_jobs):
+            parts = lines[idx].split()
+            idx += 1
+            # parts may be like: h_j followed by everything, or be a long line representing ops
+            # detect if first token is number of operations
+            try:
+                possible_h = int(parts[0])
+                # then rest encode ops
+                cursor = 1
+                for h in range(possible_h):
+                    r = int(parts[cursor]); cursor += 1
+                    alt = []
+                    for _ in range(r):
+                        m = int(parts[cursor]); p = int(parts[cursor+1]); cursor += 2
+                        alt.append((m-1, p))
+                    op = (j, h)
+                    ops.append(op)
+                    capable[op] = alt
+                # if cursor didn't consume all, that's okay
+            except Exception:
+                # treat the whole line as many op entries: we'll split by reading groups
+                parts_all = parts
+                cursor = 0
+                h = 0
+                while cursor < len(parts_all):
+                    r = int(parts_all[cursor]); cursor += 1
+                    alt = []
+                    for _ in range(r):
+                        m = int(parts_all[cursor]); p = int(parts_all[cursor+1]); cursor += 2
+                        alt.append((m-1, p))
+                    op = (j, h)
+                    ops.append(op)
+                    capable[op] = alt
+                    h += 1
+        return ops, capable, n_jobs, n_machines
+    # fallback: more heuristic parsing when header absent
+    # assume each line corresponds to a job, with ops encoded as r m p ...
+    ops = []
+    capable = {}
+    inferred_machines = set()
+    for j, line in enumerate(lines):
+        tokens = line.split()
+        cursor = 0
+        h = 0
+        while cursor < len(tokens):
+            r = int(tokens[cursor]); cursor += 1
+            alt = []
+            for _ in range(r):
+                m = int(tokens[cursor]); p = int(tokens[cursor+1]); cursor += 2
+                alt.append((m-1,p))
+                inferred_machines.add(m-1)
+            op = (j,h)
+            ops.append(op)
+            capable[op] = alt
+            h += 1
+    n_jobs = max(op[0] for op in ops) + 1
+    n_machines = max(inferred_machines) + 1 if inferred_machines else None
+    return ops, capable, n_jobs, n_machines
+
+
+# ------------------ Model builder (pairwise ordering formulation) ------------------
+
+def build_and_solve_instance(inst: Instance, base_folder='.', gurobi_params=GUROBI_PARAMS, write_log=WRITE_LOGS):
+    path = os.path.join(base_folder, inst.path)
+    ops, capable, n_jobs, n_machines = parse_instance_file(path)
+    # number operations
+    op_list = ops
+    op_index = {op:i for i,op in enumerate(op_list)}
+    num_ops = len(op_list)
+
+    # processing times per op per machine
+    P = {}  # P[(op, machine)] = time
+    capable_machines = {}
+    for op in op_list:
+        alts = capable[op]
+        capable_machines[op] = [m for m,_ in alts]
+        for m,p in alts:
+            P[(op,m)] = p
+
+    # precedence pairs within each job
+    precedences = []
     for j in range(n_jobs):
-        for h in range(len(jobs[j])):
-            op_id[(j,h)] = oid
-            id_to_jh[oid] = (j,h)
-            oid += 1
+        job_ops = [op for op in op_list if op[0]==j]
+        job_ops_sorted = sorted(job_ops, key=lambda x: x[1])
+        for a,b in zip(job_ops_sorted, job_ops_sorted[1:]):
+            precedences.append((a,b))
 
-    # Precompute processing times p[i,j,h] when eligible
-    P = {}  # key (i,j,h) -> p
-    a = {}  # eligibility a[i,j,h] = 0/1
-    machine_ops = {i: [] for i in range(m)}
-    for j in range(n_jobs):
-        for h in range(len(jobs[j])):
-            for (mi, p) in jobs[j][h]:
-                P[(mi,j,h)] = float(p)
-                a[(mi,j,h)] = 1
-                machine_ops[mi].append((j,h))
-    # For any non-listed (i,j,h), set a=0 implicitly (we'll check existence when needed)
+    # big M: sum of all processing times
+    sumP = sum(P.values())
+    M = sumP + 1000
 
-    # Big-L: upper bound for time horizon (sum of max processing times per operation)
-    # A safe L is sum over all operations of max_{i in alts} p_{i,j,h}
-    L = 0.0
-    for j in range(n_jobs):
-        for h in range(len(jobs[j])):
-            maxp = max(p for (_, p) in jobs[j][h])
-            L += maxp
-    # make a bit larger
-    L = L + 1.0
-
-    # upper bound on number of positions (k_i) per machine: in worst case all ops assigned to same machine
-    K_upper = total_ops
-
-    model = gp.Model('Fattahi_FJSP')
-    if logfile:
-        model.setParam('LogFile', logfile)
+    # create model
+    m = gp.Model(inst.name)
+    if write_log:
+        m.setParam('LogFile', f'{inst.name}.log')
+    for k,v in gurobi_params.items():
+        try:
+            m.setParam(k, v)
+        except Exception:
+            pass
 
     # Variables
-    # y[i,j,h] binary: machine selection
+    # y_{op,m} binary assignment
     y = {}
-    for i in range(m):
-        for j in range(n_jobs):
-            for h in range(len(jobs[j])):
-                if (i,j,h) in P:
-                    y[(i,j,h)] = model.addVar(vtype=GRB.BINARY, name=f'y_{i}_{j}_{h}')
-                else:
-                    # not eligible -> we won't create var (implicitly zero), but model constraints must account for that
-                    pass
+    for op in op_list:
+        for mm in capable_machines[op]:
+            y[(op,mm)] = m.addVar(vtype=GRB.BINARY, name=f'y_{op[0]}_{op[1]}_m{mm}')
+    # start times t_op
+    t = {op: m.addVar(lb=0.0, vtype=GRB.CONTINUOUS, name=f't_{op[0]}_{op[1]}') for op in op_list}
+    # makespan
+    Cmax = m.addVar(lb=0.0, vtype=GRB.CONTINUOUS, name='Cmax')
 
-    # x[i,j,h,k] binary: operation (j,h) assigned to machine i at position k (priority k)
-    x = {}
-    for i in range(m):
-        for j in range(n_jobs):
-            for h in range(len(jobs[j])):
-                if (i,j,h) in P:
-                    for k in range(K_upper):
-                        x[(i,j,h,k)] = model.addVar(vtype=GRB.BINARY, name=f'x_{i}_{j}_{h}_{k}')
+    # pairwise ordering variables z_{op,p,m} for every unordered pair of distinct ops and machine
+    z = {}
+    # To reduce number of variables: only create z for pairs that share at least one common capable machine
+    pairs = []
+    for i in range(num_ops):
+        for j in range(i+1, num_ops):
+            op_i = op_list[i]; op_j = op_list[j]
+            common = set(capable_machines[op_i]).intersection(capable_machines[op_j])
+            if common:
+                for mm in common:
+                    z[(op_i,op_j,mm)] = m.addVar(vtype=GRB.BINARY, name=f'z_{op_i[0]}_{op_i[1]}__{op_j[0]}_{op_j[1]}_m{mm}')
+                pairs.append((op_i,op_j))
 
-    # t_{j,h} start times
-    t = {}
-    for j in range(n_jobs):
-        for h in range(len(jobs[j])):
-            t[(j,h)] = model.addVar(lb=0.0, vtype=GRB.CONTINUOUS, name=f't_{j}_{h}')
-
-    # T_{i,k} start of slot k on machine i
-    T = {}
-    for i in range(m):
-        for k in range(K_upper):
-            T[(i,k)] = model.addVar(lb=0.0, vtype=GRB.CONTINUOUS, name=f'T_{i}_{k}')
-
-    # Ps_{j,h} processing time after selection (continuous >=0)
-    Ps = {}
-    for j in range(n_jobs):
-        for h in range(len(jobs[j])):
-            Ps[(j,h)] = model.addVar(lb=0.0, vtype=GRB.CONTINUOUS, name=f'Ps_{j}_{h}')
-
-    # Cmax
-    Cmax = model.addVar(lb=0.0, vtype=GRB.CONTINUOUS, name='Cmax')
-
-    model.update()
-
-    # -------------------- Constraints --------------------
-    # (1) Cmax >= t_{j,h} + Ps_{j,h} for last op of each job (paper uses all ops with Cmax >= ...; we'll use all ops)
-    for j in range(n_jobs):
-        for h in range(len(jobs[j])):
-            model.addConstr(Cmax >= t[(j,h)] + Ps[(j,h)], name=f'cmax_{j}_{h}')
-
-    # (2) Ps_{j,h} = sum_i y_{i,j,h} * p_{i,j,h}
-    for j in range(n_jobs):
-        for h in range(len(jobs[j])):
-            expr = gp.quicksum(P[(i,j,h)] * y[(i,j,h)] for i in range(m) if (i,j,h) in P)
-            model.addConstr(Ps[(j,h)] == expr, name=f'psdef_{j}_{h}')
-
-    # (3) job precedence t_{j,h} + Ps_{j,h} <= t_{j,h+1}
-    for j in range(n_jobs):
-        for h in range(len(jobs[j]) - 1):
-            model.addConstr(t[(j,h)] + Ps[(j,h)] <= t[(j,h+1)], name=f'prec_{j}_{h}')
-
-    # (4) machine sequencing: T_{i,k} + Ps_{j,h} * x_{i,j,h,k} <= T_{i,k+1}
-    for i in range(m):
-        for k in range(K_upper - 1):
-            # sum over all j,h of Ps * x <= T_{i,k+1} - T_{i,k}
-            # We'll linearize per paper: for each (i,k) and each (j,h) add constraint T_{i,k} + Ps_{j,h} * x <= T_{i,k+1} + (1 - x) * L
-            # But that would be many constraints; instead implement the paper's (4) exactly as written is ambiguous.
-            # We'll add the pairwise order via x-slot model as the paper: ensure order of slots non-decreasing
-            pass
-    # The paper presents (4) in a particular form. Here we implement constraints (4),(5),(6) as in the paper directly below.
-
-    # (5) T_{i,k} <= t_{j,h} + (1 - x_{i,j,h,k})*L
-    # (6) T_{i,k} + (1 - x_{i,j,h,k})*L >= t_{j,h}
-    for i in range(m):
-        for j in range(n_jobs):
-            for h in range(len(jobs[j])):
-                if (i,j,h) not in P:
-                    continue
-                for k in range(K_upper):
-                    model.addConstr(T[(i,k)] <= t[(j,h)] + (1.0 - x[(i,j,h,k)]) * L, name=f'T_le_t_{i}_{j}_{h}_{k}')
-                    model.addConstr(T[(i,k)] + (1.0 - x[(i,j,h,k)]) * L >= t[(j,h)], name=f'T_ge_t_{i}_{j}_{h}_{k}')
-
-    # (4) T_{i,k} + Ps_{j,h} * x_{i,j,h,k} <= T_{i,k+1}  for k=1..k_i-1
-    for i in range(m):
-        for k in range(K_upper - 1):
-            for j in range(n_jobs):
-                for h in range(len(jobs[j])):
-                    if (i,j,h) not in P:
-                        continue
-                    model.addConstr(T[(i,k)] + Ps[(j,h)] * x[(i,j,h,k)] <= T[(i,k+1)] + (1.0 - x[(i,j,h,k)]) * L, name=f'seqTk_{i}_{k}_{j}_{h}')
-
-    # (7) y_{i,j,h} <= a_{i,j,h} (we only created y when eligible so implicit)
-
-    # (8) sum_{j,h} x_{i,j,h,k} = 1 for each machine i and position k
-    # Note: paper enforces each slot is occupied by exactly one operation
-    for i in range(m):
-        for k in range(K_upper):
-            expr = gp.quicksum(x[(i,j,h,k)] for (j,h) in machine_ops[i])
-            # If machine_ops[i] is empty, we must force expr == 0 (no vars). But sum over empty -> 0, so equality 1 impossible.
-            # To avoid infeasible equations for machines with fewer ops than K_upper, we constrain sum == 1 only up to a reasonable upper bound.
-            # A safe modification: enforce sum == 1 for k < len(machine_ops[i]) (i.e., at most that many occupied slots)
-            pass
-    # To avoid infeasibility we will instead set for each machine i:
-    # for k in 0..(len(machine_ops[i])-1): sum x_{i,j,h,k} == 1
-    for i in range(m):
-        ki = len(machine_ops[i])
-        for k in range(ki):
-            expr = gp.quicksum(x[(i,j,h,k)] for (j,h) in machine_ops[i])
-            model.addConstr(expr == 1, name=f'slot_fill_{i}_{k}')
-
-    # (9) sum_i y_{i,j,h} = 1 (each operation assigned to exactly 1 machine)
-    for j in range(n_jobs):
-        for h in range(len(jobs[j])):
-            expr = gp.quicksum(y[(i,j,h)] for i in range(m) if (i,j,h) in P)
-            model.addConstr(expr == 1, name=f'assignOnce_{j}_{h}')
-
-    # (10) sum_k x_{i,j,h,k} = y_{i,j,h}
-    for i in range(m):
-        for j in range(n_jobs):
-            for h in range(len(jobs[j])):
-                if (i,j,h) not in P:
-                    continue
-                expr = gp.quicksum(x[(i,j,h,k)] for k in range(K_upper))
-                model.addConstr(expr == y[(i,j,h)], name=f'link_x_y_{i}_{j}_{h}')
-
-    # Domain nonnegativity handled by var types
+    m.update()
 
     # Objective
-    model.setObjective(Cmax, GRB.MINIMIZE)
+    m.setObjective(Cmax, GRB.MINIMIZE)
 
-    # Solver params
-    model.setParam('TimeLimit', timelimit)
-    model.setParam('MIPFocus', 1)
-    model.setParam('Threads', 0)
-    model.setParam('Presolve', 2)
+    # Constraints
+    # 1) Cmax >= completion time of each op
+    for op in op_list:
+        # Ps op = sum_m y*(p)
+        # linearize: completion = t_op + sum_m y_{op,m}*P(op,m) <= Cmax
+        m.addConstr(t[op] + gp.quicksum(y[(op,mm)]*P[(op,mm)] for mm in capable_machines[op]) <= Cmax, name=f'makespan_{op[0]}_{op[1]}')
 
-    if not verbose:
-        model.setParam('OutputFlag', 0)
+    # 2) each op assigned to exactly one machine
+    for op in op_list:
+        m.addConstr(gp.quicksum(y[(op,mm)] for mm in capable_machines[op]) == 1, name=f'assign_{op[0]}_{op[1]}')
 
-    t0 = time.time()
-    model.optimize()
-    tsolve = time.time() - t0
+    # 3) precedence constraints within job
+    for a,b in precedences:
+        # t_a + processing(a) <= t_b
+        m.addConstr(t[a] + gp.quicksum(y[(a,mm)]*P[(a,mm)] for mm in capable_machines[a]) <= t[b], name=f'prec_{a}_{b}')
 
-    res = {
-        'status': model.Status,
-        'objective': model.ObjVal if model.SolCount > 0 else None,
-        'objBound': model.ObjBound if hasattr(model, 'ObjBound') else None,
-        'MIPGap': model.MIPGap if hasattr(model, 'MIPGap') else None,
-        'nvars': model.NumVars,
-        'nconstrs': model.NumConstrs,
-        'time_solve': tsolve,
-        'total_time': time.time() - t0,
-        'solcount': model.SolCount,
+    # 4) disjunctive machine constraints via ordering variables
+    # For each pair (i,j) and machine m common: if both assigned to m then impose either i before j or j before i
+    for (op_i,op_j,mm), zvar in z.items():
+        pij = P[(op_i,mm)]; pji = P[(op_j,mm)]
+        # if both assigned to mm and z=1 -> i before j: t_i + p_i <= t_j + M*(1 - z)
+        m.addConstr(t[op_i] + pij <= t[op_j] + M*(1 - zvar) + M*(1 - y[(op_i,mm)]) + M*(1 - y[(op_j,mm)]), name=f'order1_{op_i}_{op_j}_m{mm}')
+        # if z=0 -> j before i: t_j + p_j <= t_i + M*(z)
+        m.addConstr(t[op_j] + pji <= t[op_i] + M*zvar + M*(1 - y[(op_i,mm)]) + M*(1 - y[(op_j,mm)]), name=f'order2_{op_i}_{op_j}_m{mm}')
+        # Note: The additional big-M terms with (1 - y) deactivate constraints when one or both ops not assigned to mm
+
+    m.update()
+
+    start_time = time.time()
+    m.optimize()
+    end_time = time.time()
+
+    # Collect stats
+    nvars = m.NumVars
+    nconstr = m.NumConstrs
+    runtime = end_time - start_time
+    status = m.Status
+    obj = m.objVal if m.SolCount>0 else None
+    gap = m.MIPGap if hasattr(m,'MIPGap') else (m.Params.MIPGap if hasattr(m.Params,'MIPGap') else None)
+    solve_time = m.Runtime if hasattr(m,'Runtime') else runtime
+
+    return {
+        'instance': inst.name,
+        'n_jobs': n_jobs,
+        'n_machines': n_machines,
+        'n_operations': num_ops,
+        'n_vars': nvars,
+        'n_constr': nconstr,
+        'time_s': runtime,
+        'obj': obj,
+        'gap': gap,
+        'solver_time_reported': solve_time,
+        'status': status,
     }
 
-    # extract assignment if solution exists
-    if model.SolCount > 0:
-        assign = {}
-        for (i,j,h), var in y.items():
-            if var.X > 0.5:
-                assign[(j,h)] = i
-        res['assignment'] = assign
 
-    return res
+# ------------------ Main loop ------------------
 
-# -------------------- Batch runner --------------------
-
-def run_batch(folder, out_csv='results_table.csv', timelimit=3600, verbose=False):
-    instances = [os.path.join(folder,f) for f in os.listdir(folder) if os.path.isfile(os.path.join(folder,f))]
-    rows = []
-    for inst in sorted(instances):
+def main():
+    base = '.'
+    instances = load_instances_json(os.path.join(base,'instances.json'))
+    results = []
+    for inst in instances:
+        print(f"Solving {inst.name} at path {inst.path} ...")
         try:
-            parsed = parse_fjsp_instance(inst)
+            res = build_and_solve_instance(inst, base_folder=base)
+            results.append(res)
+            print(f"Done {inst.name}: obj={res['obj']} time={res['time_s']:.1f}s gap={res['gap']}")
+        except gp.GurobiError as ge:
+            print(f"Gurobi error on {inst.name}: {ge}")
         except Exception as e:
-            print(f'Error parsing {inst}:', e)
-            continue
-        print('Solving', os.path.basename(inst))
-        logfile = os.path.basename(inst) + '.log'
-        res = build_and_solve(parsed, timelimit=timelimit, logfile=logfile, verbose=verbose)
-        row = {
-            'instance': os.path.basename(inst),
-            'n_jobs': parsed['n_jobs'],
-            'n_machines': parsed['n_machines'],
-            'n_ops_total': sum(len(j) for j in parsed['jobs']),
-            'n_vars': res['nvars'],
-            'n_constr': res['nconstrs'],
-            'time_solve_s': res['time_solve'],
-            'objective': res['objective'],
-            'MIPGap': res['MIPGap'],
-            'status': res['status'],
-            'solcount': res['solcount']
-        }
-        rows.append(row)
-        # write progressive CSV
-        with open(out_csv, 'w', newline='') as csvfile:
-            writer = csv.DictWriter(csvfile, fieldnames=list(rows[0].keys()))
-            writer.writeheader()
-            for r in rows:
-                writer.writerow(r)
-    print('Batch finished. Results in', out_csv)
-    return rows
+            print(f"Error solving {inst.name}: {e}")
 
-# -------------------- CLI --------------------
+    # write CSV
+    import csv
+    keys = ['instance','n_jobs','n_machines','n_operations','n_vars','n_constr','time_s','obj','gap','solver_time_reported','status']
+    with open(OUTPUT_CSV,'w',newline='') as csvf:
+        writer = csv.DictWriter(csvf, fieldnames=keys)
+        writer.writeheader()
+        for r in results:
+            writer.writerow(r)
+    print(f"Results written to {OUTPUT_CSV}")
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--inst', type=str, help='single instance file')
-    parser.add_argument('--folder', type=str, help='folder with instances')
-    parser.add_argument('--timelimit', type=int, default=3600, help='seconds per instance')
-    parser.add_argument('--out', type=str, default='results_table.csv')
-    parser.add_argument('--verbose', action='store_true')
-    args = parser.parse_args()
-
-    if args.inst:
-        parsed = parse_fjsp_instance(args.inst)
-        res = build_and_solve(parsed, timelimit=args.timelimit, logfile=None, verbose=args.verbose)
-        print('RESULT:', res)
-    elif args.folder:
-        run_batch(args.folder, out_csv=args.out, timelimit=args.timelimit, verbose=args.verbose)
-    else:
-        print('Proporciona --inst <file> o --folder <folder>')
+    main()

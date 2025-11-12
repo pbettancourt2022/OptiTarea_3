@@ -1,0 +1,49 @@
+
+Gurobi 12.0.3 (win64) logging started Wed Nov 12 11:49:05 2025
+
+Set parameter LogFile to value "sfjs01.log"
+Set parameter TimeLimit to value 3600
+Set parameter MIPFocus to value 1
+Set parameter Threads to value 0
+Set parameter Presolve to value 2
+Gurobi Optimizer version 12.0.3 build v12.0.3rc0 (win64 - Windows 11+.0 (26200.2))
+
+CPU model: AMD Ryzen 7 5700U with Radeon Graphics, instruction set [SSE2|AVX|AVX2]
+Thread count: 8 physical cores, 16 logical processors, using up to 16 threads
+
+Non-default parameters:
+TimeLimit  3600
+MIPFocus  1
+Presolve  2
+
+Optimize a model with 34 rows, 25 columns and 152 nonzeros
+Model fingerprint: 0xfe676b37
+Variable types: 5 continuous, 20 integer (20 binary)
+Coefficient statistics:
+  Matrix range     [1e+00, 1e+03]
+  Objective range  [1e+00, 1e+00]
+  Bounds range     [1e+00, 1e+00]
+  RHS range        [1e+00, 4e+03]
+Found heuristic solution: objective 130.0000000
+Presolve removed 8 rows and 8 columns
+Presolve time: 0.00s
+Presolved: 26 rows, 17 columns, 114 nonzeros
+Variable types: 5 continuous, 12 integer (12 binary)
+Root relaxation presolve removed 26 rows and 17 columns
+Root relaxation presolve: All rows and columns removed
+
+Root relaxation: objective 6.600000e+01, 0 iterations, 0.00 seconds (0.00 work units)
+
+    Nodes    |    Current Node    |     Objective Bounds      |     Work
+ Expl Unexpl |  Obj  Depth IntInf | Incumbent    BestBd   Gap | It/Node Time
+
+H    0     0                      66.0000000   66.00000  0.00%     -    0s
+     0     0   66.00000    0    1   66.00000   66.00000  0.00%     -    0s
+
+Explored 1 nodes (0 simplex iterations) in 0.02 seconds (0.00 work units)
+Thread count was 16 (of 16 available processors)
+
+Solution count 2: 66 130 
+
+Optimal solution found (tolerance 1.00e-04)
+Best objective 6.600000000000e+01, best bound 6.600000000000e+01, gap 0.0000%
